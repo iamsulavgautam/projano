@@ -1,0 +1,389 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+enum PaymentStatus {
+  PENDING
+  RECEIVED
+  OVERDUE
+  CANCELLED
+}
+
+enum DocumentCategory {
+  CONTRACT
+  INVOICE
+  DESIGN_ASSET
+  REPORT
+  PROPOSAL
+  OTHER
+}
+
+enum ActivityType {
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  PROJECT_STATUS_CHANGED
+  MILESTONE_CREATED
+  MILESTONE_UPDATED
+  MILESTONE_STATUS_CHANGED
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_STATUS_CHANGED
+  PAYMENT_CREATED
+  PAYMENT_UPDATED
+  PAYMENT_STATUS_CHANGED
+  PAYMENT_NOTIFICATION_SUBMITTED
+  TIME_ENTRY_LOGGED
+  TIME_ENTRY_DELETED
+  DOCUMENT_UPLOADED
+  DOCUMENT_DELETED
+  CLIENT_NOTE_ADDED
+}
+
+enum NotificationType {
+  PAYMENT_NOTIFICATION
+  MILESTONE_COMPLETED
+  PROJECT_STATUS_CHANGED
+  DOCUMENT_UPLOADED
+  GENERAL
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADMIN
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  createdClients  Client[]
+  createdProjects Project[]
+  documents       Document[]
+  activityLogs    ActivityLog[]
+  notifications   Notification[]
+
+  @@map("admins")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CLIENT
+// accessToken stores SHA-256(rawToken). UUID v4 raw tokens have 122 bits of
+// entropy — SHA-256 is sufficient; bcrypt is for low-entropy passwords only.
+// The raw token is shown to the admin once and never stored.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Client {
+  id              String   @id @default(cuid())
+  name            String
+  company         String?
+  email           String   @unique
+  phone           String?
+  notes           String?
+  accessToken     String   @unique @map("access_token")
+  accessTokenHint String   @map("access_token_hint")
+  tokenIssuedAt   DateTime @default(now()) @map("token_issued_at")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  createdBy   Admin  @relation(fields: [createdById], references: [id])
+  createdById String @map("created_by_id")
+
+  projects             Project[]
+  paymentNotifications PaymentNotification[]
+  activityLogs         ActivityLog[]
+  notifications        Notification[]
+
+  @@index([accessToken])
+  @@map("clients")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROJECT
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+
+  budgetTotal   Decimal @default(0) @map("budget_total") @db.Decimal(12, 2)
+  currency      String  @default("USD") @db.VarChar(3)
+  budgetedHours Decimal @default(0) @map("budgeted_hours") @db.Decimal(10, 2)
+
+  startDate     DateTime? @map("start_date") @db.Date
+  targetEndDate DateTime? @map("target_end_date") @db.Date
+  actualEndDate DateTime? @map("actual_end_date") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  client      Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  clientId    String @map("client_id")
+  createdBy   Admin  @relation(fields: [createdById], references: [id])
+  createdById String @map("created_by_id")
+
+  milestones   Milestone[]
+  payments     Payment[]
+  timeEntries  TimeEntry[]
+  tasks        Task[]
+  documents    Document[]
+  activityLogs ActivityLog[]
+
+  @@index([clientId])
+  @@index([status])
+  @@map("projects")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MILESTONE
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Milestone {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  status      MilestoneStatus @default(PENDING)
+  sortOrder   Int             @default(0) @map("sort_order")
+
+  allocatedAmount Decimal? @map("allocated_amount") @db.Decimal(12, 2)
+  allocatedHours  Decimal? @map("allocated_hours") @db.Decimal(10, 2)
+
+  dueDate     DateTime? @map("due_date") @db.Date
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @map("project_id")
+
+  timeEntries TimeEntry[]
+  tasks       Task[]
+
+  @@index([projectId])
+  @@index([status])
+  @@map("milestones")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TASK
+// Granular work items within a project (optionally scoped to a milestone).
+// estimatedHours and actualHours are at the task level; the project-level
+// budgetedHours is the aggregate target.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Task {
+  id             String     @id @default(cuid())
+  title          String
+  description    String?
+  status         TaskStatus @default(TODO)
+  sortOrder      Int        @default(0) @map("sort_order")
+  estimatedHours Decimal?   @map("estimated_hours") @db.Decimal(10, 2)
+  actualHours    Decimal?   @map("actual_hours") @db.Decimal(10, 2)
+  dueDate        DateTime?  @map("due_date") @db.Date
+  completedAt    DateTime?  @map("completed_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String     @map("project_id")
+  milestone   Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  milestoneId String?    @map("milestone_id")
+
+  @@index([projectId])
+  @@index([milestoneId])
+  @@index([status])
+  @@map("tasks")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAYMENT
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Payment {
+  id            String        @id @default(cuid())
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("USD") @db.VarChar(3)
+  status        PaymentStatus @default(PENDING)
+  description   String?
+  referenceNote String?       @map("reference_note")
+  dueDate       DateTime?     @map("due_date") @db.Date
+  receivedAt    DateTime?     @map("received_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @map("project_id")
+
+  notifications PaymentNotification[]
+
+  @@index([projectId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("payments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAYMENT NOTIFICATION
+// Client-submitted "I have sent payment" signal. Admin reviews externally
+// and then manually updates the Payment status — no payment processing here.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model PaymentNotification {
+  id                   String   @id @default(cuid())
+  message              String?
+  transactionReference String?  @map("transaction_reference")
+  isReviewed           Boolean  @default(false) @map("is_reviewed")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String  @map("payment_id")
+  client    Client  @relation(fields: [clientId], references: [id])
+  clientId  String  @map("client_id")
+
+  @@index([paymentId])
+  @@index([clientId])
+  @@index([isReviewed])
+  @@map("payment_notifications")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TIME ENTRY
+// Duration stored as minutes (integer) to avoid float aggregation errors.
+// Derive hours on read: SUM(durationMinutes) / 60.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model TimeEntry {
+  id              String   @id @default(cuid())
+  description     String?
+  durationMinutes Int      @map("duration_minutes")
+  loggedDate      DateTime @map("logged_date") @db.Date
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String     @map("project_id")
+  milestone   Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  milestoneId String?    @map("milestone_id")
+
+  @@index([projectId])
+  @@index([milestoneId])
+  @@index([loggedDate])
+  @@map("time_entries")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DOCUMENT
+// storagePath is relative to the configured UPLOAD_DIR.
+// The StorageService interface is designed so local disk can be swapped for
+// S3-compatible storage without changing the domain layer.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Document {
+  id           String           @id @default(cuid())
+  name         String
+  originalName String           @map("original_name")
+  mimeType     String           @map("mime_type")
+  size         Int
+  storagePath  String           @map("storage_path")
+  category     DocumentCategory @default(OTHER)
+  description  String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  project      Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId    String  @map("project_id")
+  uploadedBy   Admin   @relation(fields: [uploadedById], references: [id])
+  uploadedById String  @map("uploaded_by_id")
+
+  @@index([projectId])
+  @@index([category])
+  @@map("documents")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ACTIVITY LOG
+// Append-only audit trail. Never updated — only inserted.
+// metadata is a flexible JSON blob for type-specific extra data.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ActivityLog {
+  id          String       @id @default(cuid())
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String?  @map("project_id")
+  admin     Admin?   @relation(fields: [adminId], references: [id])
+  adminId   String?  @map("admin_id")
+  client    Client?  @relation(fields: [clientId], references: [id])
+  clientId  String?  @map("client_id")
+
+  @@index([projectId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTIFICATION
+// In-app only. Either adminId OR clientId is set (not both).
+// relatedId / relatedType allow the UI to deep-link to the referenced entity.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Notification {
+  id          String           @id @default(cuid())
+  type        NotificationType
+  title       String
+  message     String
+  isRead      Boolean          @default(false) @map("is_read")
+  relatedId   String?          @map("related_id")
+  relatedType String?          @map("related_type")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  admin    Admin?  @relation(fields: [adminId], references: [id])
+  adminId  String? @map("admin_id")
+  client   Client? @relation(fields: [clientId], references: [id])
+  clientId String? @map("client_id")
+
+  @@index([adminId, isRead])
+  @@index([clientId, isRead])
+  @@map("notifications")
+}

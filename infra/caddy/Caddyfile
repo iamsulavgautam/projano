@@ -1,0 +1,47 @@
+# Projano — Caddy Reverse Proxy Configuration
+#
+# Development: DOMAIN=http://localhost → Caddy serves plain HTTP, no TLS.
+# Production:  DOMAIN=yourdomain.com  → Caddy provisions Let's Encrypt
+#              automatically on the first request (port 80/443 must be open).
+#
+# The {$DOMAIN} substitution reads the DOMAIN environment variable injected
+# by Docker Compose. If the variable is not set, Caddy falls back to plain HTTP.
+
+{$DOMAIN:http://localhost} {
+
+  # ── API — forward /api/* to NestJS ─────────────────────────────────────────
+  # NestJS uses a global "api" prefix, so we do NOT strip the prefix before
+  # forwarding. The full path /api/health reaches NestJS as-is.
+  handle /api/* {
+    reverse_proxy api:3001
+  }
+
+  # ── Frontend — forward everything else to Next.js ──────────────────────────
+  handle {
+    reverse_proxy web:3000
+  }
+
+  # ── Compression ────────────────────────────────────────────────────────────
+  encode gzip zstd
+
+  # ── Security headers ───────────────────────────────────────────────────────
+  header {
+    # Prevent browsers from MIME-sniffing the response content type.
+    X-Content-Type-Options nosniff
+    # Disallow embedding in iframes — protects against clickjacking.
+    X-Frame-Options DENY
+    # Do not send full URL as referrer to cross-origin destinations.
+    Referrer-Policy strict-origin-when-cross-origin
+    # Remove the Caddy version fingerprint from responses.
+    -Server
+    # HSTS — only active when serving HTTPS (production).
+    # Caddy automatically omits this on plain HTTP.
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  }
+
+  # ── Structured access logging ───────────────────────────────────────────────
+  log {
+    output stdout
+    format json
+  }
+}
