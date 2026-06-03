@@ -30,7 +30,6 @@ type FormData = z.infer<typeof schema>;
 interface FinancialSummary {
   budgetTotal: number;
   totalPaid: number;
-  totalPending: number;
   totalOverdue: number;
   remaining: number;
   currency: string;
@@ -167,7 +166,7 @@ export default function PaymentsPage({ params }: { params: Promise<{ id: string 
       )}
 
       {summary && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <StatCard
             label="Total Budget"
             value={formatCurrency(summary.budgetTotal, summary.currency)}
@@ -176,10 +175,6 @@ export default function PaymentsPage({ params }: { params: Promise<{ id: string 
             label="Paid"
             value={formatCurrency(summary.totalPaid, summary.currency)}
             progress={summary.budgetTotal > 0 ? (summary.totalPaid / summary.budgetTotal) * 100 : 0}
-          />
-          <StatCard
-            label="Pending"
-            value={formatCurrency(summary.totalPending, summary.currency)}
           />
           <StatCard
             label="Remaining"

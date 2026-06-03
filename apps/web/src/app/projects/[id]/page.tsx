@@ -61,7 +61,6 @@ export default function ClientProjectPage({ params }: { params: Promise<{ id: st
         currency={summary.currency}
         budgetTotal={summary.budgetTotal}
         totalPaid={f.totalPaid}
-        totalPending={f.totalPending}
         remaining={f.remaining}
         percentPaid={f.percentPaid}
       />

@@ -1,5 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
-import { PaymentProgressBar } from '@/components/ui/progress';
+import { Progress } from '@/components/ui/progress';
 import { SectionHeader } from '@/components/ui/section-header';
 import { formatCurrency } from '@/lib/utils';
 
@@ -7,20 +7,16 @@ export function FinancialOverview({
   currency,
   budgetTotal,
   totalPaid,
-  totalPending,
   remaining,
 }: {
   currency: string;
   budgetTotal: number;
   totalPaid: number;
-  totalPending: number;
   remaining: number;
   percentPaid?: number;
 }) {
   const receivedPct =
     budgetTotal > 0 ? Math.min(100, Math.round((totalPaid / budgetTotal) * 100)) : 0;
-  const pendingPct =
-    budgetTotal > 0 ? Math.min(100, Math.round((totalPending / budgetTotal) * 100)) : 0;
 
   return (
     <section>
@@ -42,12 +38,6 @@ export function FinancialOverview({
                     {formatCurrency(totalPaid, currency)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">Pending payment</span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {formatCurrency(totalPending, currency)}
-                  </span>
-                </div>
               </div>
             </div>
             <div className="stat-tile text-center sm:text-left">
@@ -66,21 +56,13 @@ export function FinancialOverview({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-medium text-foreground">Payment progress</span>
               <span className="tabular-nums text-xs font-semibold text-foreground sm:text-sm">
-                {receivedPct}% received
-                {pendingPct > 0 && (
-                  <span className="text-warning-foreground"> · {pendingPct}% pending</span>
-                )}
+                {receivedPct}%
               </span>
             </div>
-            <PaymentProgressBar
-              budgetTotal={budgetTotal}
-              totalPaid={totalPaid}
-              totalPending={totalPending}
-            />
-            {receivedPct === 0 && pendingPct === 0 && (
+            <Progress value={receivedPct} className="h-2.5" />
+            {receivedPct === 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Increases when your manager records a received payment or confirms a payment you
-                submitted.
+                Increases when your manager records a received payment.
               </p>
             )}
           </div>

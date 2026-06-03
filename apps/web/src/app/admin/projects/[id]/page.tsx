@@ -80,7 +80,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         <div className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
           Financial Summary
         </div>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <StatCard
             label="Total Budget"
             value={formatCurrency(summary.budgetTotal, summary.currency)}
@@ -90,10 +90,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             value={formatCurrency(f.totalPaid, summary.currency)}
             sub={`${f.percentPaid}% of budget`}
             progress={f.percentPaid}
-          />
-          <StatCard
-            label="Pending"
-            value={formatCurrency(f.totalPending, summary.currency)}
           />
           <StatCard
             label="Remaining"
