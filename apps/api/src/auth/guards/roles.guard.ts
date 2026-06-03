@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY, type Role } from '../decorators/roles.decorator';
+import type { AuthenticatedUser } from '../types/authenticated-user';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -18,12 +19,12 @@ export class RolesGuard implements CanActivate {
     ]);
     if (!requiredRoles || requiredRoles.length === 0) return true;
 
-    const request = context.switchToHttp().getRequest<{ user?: { role?: string } }>();
+    const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
 
     if (!user) throw new ForbiddenException();
 
-    const hasRole = requiredRoles.some((role) => (user as { role?: string }).role === role);
+    const hasRole = requiredRoles.some((role) => user.role === role);
     if (!hasRole) throw new ForbiddenException('Insufficient permissions');
     return true;
   }

@@ -28,6 +28,7 @@ export const config = {
     '/admin/projects/:path*',
     '/admin/notifications/:path*',
     '/dashboard/:path*',
+    '/projects',
     '/projects/:path*',
     '/notifications/:path*',
   ],

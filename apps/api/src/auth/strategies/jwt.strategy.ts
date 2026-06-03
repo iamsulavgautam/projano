@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { Admin, Client } from '@prisma/client';
+import type { AuthenticatedUser } from '../types/authenticated-user';
 
 export interface JwtPayload {
   sub: string;
@@ -23,19 +23,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<Admin | Client> {
+  async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
     if (payload.role === 'admin') {
       const admin = await this.prisma.admin.findUnique({
         where: { id: payload.sub, isActive: true },
       });
       if (!admin) throw new UnauthorizedException();
-      return admin;
+      return { ...admin, role: 'admin' };
     }
 
     const client = await this.prisma.client.findUnique({
       where: { id: payload.sub, isActive: true },
     });
     if (!client) throw new UnauthorizedException();
-    return client;
+    return { ...client, role: 'client' };
   }
 }

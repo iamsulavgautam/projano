@@ -19,8 +19,8 @@ export default function ClientsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Clients</h1>
-          <p className="mt-1 text-sm text-zinc-500">{clients.length} total</p>
+          <h1 className="text-2xl font-bold text-foreground">Clients</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{clients.length} total</p>
         </div>
         <Button variant="primary" asChild>
           <Link href="/admin/clients/new">
@@ -30,15 +30,15 @@ export default function ClientsPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-sm text-zinc-500">Loading…</div>
+        <div className="text-sm text-muted-foreground">Loading…</div>
       ) : (
         <Card>
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800">
+                <tr className="border-b border-divider">
                   {['Name', 'Email', 'Company', 'Status', 'Created'].map((h) => (
-                    <th key={h} className="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-zinc-600">
+                    <th key={h} className="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                       {h}
                     </th>
                   ))}
@@ -46,23 +46,23 @@ export default function ClientsPage() {
               </thead>
               <tbody>
                 {clients.map((c) => (
-                  <tr key={c.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
+                  <tr key={c.id} className="border-b border-divider/50 hover:bg-muted/30 transition-colors">
                     <td className="px-5 py-3">
-                      <Link href={`/admin/clients/${c.id}`} className="flex items-center gap-2 font-medium text-zinc-100 hover:text-indigo-400">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-950 text-indigo-400 text-xs font-bold">
+                      <Link href={`/admin/clients/${c.id}`} className="flex items-center gap-2 font-medium text-foreground hover:text-primary">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-muted text-primary text-xs font-bold">
                           {c.name[0]}
                         </span>
                         {c.name}
                       </Link>
                     </td>
-                    <td className="px-5 py-3 text-zinc-400">{c.email}</td>
-                    <td className="px-5 py-3 text-zinc-500">{c.company ?? '—'}</td>
+                    <td className="px-5 py-3 text-muted-foreground">{c.email}</td>
+                    <td className="px-5 py-3 text-muted-foreground">{c.company ?? '—'}</td>
                     <td className="px-5 py-3">
                       <Badge variant={c.isActive ? 'active' : 'archived'}>
                         {c.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </td>
-                    <td className="px-5 py-3 text-zinc-500 text-xs tabular-nums">
+                    <td className="px-5 py-3 text-muted-foreground text-xs tabular-nums">
                       {formatDate(c.createdAt)}
                     </td>
                   </tr>

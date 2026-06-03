@@ -3,10 +3,15 @@ import {
   AdminPaymentsController,
   ClientPaymentsController,
 } from './payments.controller';
+import { ClientPaymentSettingsController } from './payment-settings.controller';
 import { PaymentsService } from './payments.service';
 
 @Module({
-  controllers: [AdminPaymentsController, ClientPaymentsController],
+  controllers: [
+    AdminPaymentsController,
+    ClientPaymentsController,
+    ClientPaymentSettingsController,
+  ],
   providers: [PaymentsService],
   exports: [PaymentsService],
 })

@@ -59,12 +59,16 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       ADMIN_BOOTSTRAP_SECRET: ${ADMIN_BOOTSTRAP_SECRET:-}
       CLIENT_TOKEN_SALT: ${CLIENT_TOKEN_SALT:-}
+      BANK_QR_URL: ${BANK_QR_URL:-/bank-qr.svg}
+      BANK_ACCOUNT_NAME: ${BANK_ACCOUNT_NAME:-Projano}
+      BANK_ACCOUNT_DETAILS: ${BANK_ACCOUNT_DETAILS:-}
       UPLOAD_DIR: /app/uploads
       CHROMIUM_EXECUTABLE_PATH: /usr/bin/chromium-browser
       PORT: 3001
     volumes:
       - ./apps/api/src:/app/src:delegated
       - ./apps/api/prisma:/app/prisma:delegated
+      - ./apps/api/src/reports/templates:/app/dist/reports/templates:ro
       - api_node_modules:/app/node_modules
       # Uploaded documents persist across container restarts
       - uploads:/app/uploads

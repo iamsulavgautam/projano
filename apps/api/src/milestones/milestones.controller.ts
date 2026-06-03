@@ -18,6 +18,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { MilestonesService } from './milestones.service';
 import { CreateMilestoneDto } from './dto/create-milestone.dto';
 import { UpdateMilestoneDto } from './dto/update-milestone.dto';
+import { PayUpToHereDto } from './dto/pay-up-to-here.dto';
 
 @Controller('admin/projects/:projectId/milestones')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -64,6 +65,25 @@ export class ClientMilestonesController {
   @Get()
   findAll(@Param('projectId') projectId: string) {
     return this.milestonesService.findAll(projectId);
+  }
+
+  @Get(':id/pay-amount')
+  getPayAmount(
+    @Param('projectId') projectId: string,
+    @Param('id') id: string,
+    @CurrentUser() client: Client,
+  ) {
+    return this.milestonesService.getPayUpToAmount(projectId, id, client.id);
+  }
+
+  @Post(':id/pay-up-to-here')
+  payUpToHere(
+    @Param('projectId') projectId: string,
+    @Param('id') id: string,
+    @CurrentUser() client: Client,
+    @Body() dto: PayUpToHereDto,
+  ) {
+    return this.milestonesService.submitPayUpToHere(projectId, id, client.id, dto);
   }
 
   @Get(':id')

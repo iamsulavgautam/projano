@@ -1,4 +1,6 @@
 'use client';
+
+import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Client, Project } from '@/types/api';
 
@@ -25,7 +33,7 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
-export default function NewProjectPage() {
+function NewProjectForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -36,7 +44,12 @@ export default function NewProjectPage() {
     queryFn: () => api.get<Client[]>('/admin/clients').then((r) => r.data),
   });
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<FormData>({
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { clientId: prefilledClientId, currency: 'USD' },
   });
@@ -52,8 +65,8 @@ export default function NewProjectPage() {
   return (
     <div className="max-w-lg space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-100">New Project</h1>
-        <p className="mt-1 text-sm text-zinc-500">Create a new project for a client.</p>
+        <h1 className="text-2xl font-bold text-foreground">New Project</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Create a new project for a client.</p>
       </div>
 
       <Card>
@@ -62,10 +75,14 @@ export default function NewProjectPage() {
             <div className="space-y-1.5">
               <Label>Client *</Label>
               <Select defaultValue={prefilledClientId} onValueChange={(v) => setValue('clientId', v)}>
-                <SelectTrigger><SelectValue placeholder="Select client…" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select client…" />
+                </SelectTrigger>
                 <SelectContent>
                   {clients.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -73,7 +90,7 @@ export default function NewProjectPage() {
             <div className="space-y-1.5">
               <Label>Project Name *</Label>
               <Input placeholder="Website Redesign" {...register('name')} />
-              {errors.name && <p className="text-[11px] text-red-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-[11px] text-danger">{errors.name.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label>Description</Label>
@@ -87,10 +104,14 @@ export default function NewProjectPage() {
               <div className="space-y-1.5">
                 <Label>Currency</Label>
                 <Select defaultValue="USD" onValueChange={(v) => setValue('currency', v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {['USD', 'EUR', 'GBP', 'NPR', 'AUD', 'CAD'].map((c) => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -112,8 +133,9 @@ export default function NewProjectPage() {
             </div>
 
             {mutation.error && (
-              <p className="text-xs text-red-400">
-                {(mutation.error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Error creating project'}
+              <p className="text-xs text-danger">
+                {(mutation.error as { response?: { data?: { message?: string } } }).response?.data
+                  ?.message ?? 'Error creating project'}
               </p>
             )}
 
@@ -121,11 +143,21 @@ export default function NewProjectPage() {
               <Button type="submit" variant="primary" disabled={mutation.isPending}>
                 {mutation.isPending ? 'Creating…' : 'Create Project'}
               </Button>
-              <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => router.back()}>
+                Cancel
+              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function NewProjectPage() {
+  return (
+    <Suspense fallback={<div className="text-sm text-muted-foreground">Loading form…</div>}>
+      <NewProjectForm />
+    </Suspense>
   );
 }

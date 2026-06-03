@@ -10,15 +10,31 @@ export class PaymentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(projectId: string, dto: CreatePaymentDto) {
+    const project = await this.prisma.project.findUnique({
+      where: { id: projectId },
+      select: { currency: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+
+    const status = dto.status ?? PaymentStatus.PENDING;
+    const receivedAt =
+      status === PaymentStatus.RECEIVED
+        ? dto.receivedAt
+          ? new Date(dto.receivedAt)
+          : new Date()
+        : dto.receivedAt
+          ? new Date(dto.receivedAt)
+          : undefined;
+
     return this.prisma.payment.create({
       data: {
         amount: new Prisma.Decimal(dto.amount),
-        currency: dto.currency,
-        status: dto.status,
+        currency: dto.currency ?? project.currency,
+        status,
         description: dto.description,
         referenceNote: dto.referenceNote,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
-        receivedAt: dto.receivedAt ? new Date(dto.receivedAt) : undefined,
+        receivedAt,
         projectId,
       },
     });
@@ -31,7 +47,6 @@ export class PaymentsService {
       include: {
         notifications: {
           orderBy: { createdAt: 'desc' },
-          take: 1,
         },
       },
     });
@@ -140,6 +155,34 @@ export class PaymentsService {
     });
   }
 
+  /** Admin confirms or rejects a client-submitted payment. */
+  async reviewClientPayment(paymentId: string, received: boolean) {
+    const payment = await this.findOne(paymentId);
+
+    const hasUnreviewed = payment.notifications.some((n) => !n.isReviewed);
+    if (!hasUnreviewed && payment.status !== PaymentStatus.PENDING) {
+      return payment;
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.paymentNotification.updateMany({
+        where: { paymentId, isReviewed: false },
+        data: { isReviewed: true },
+      });
+
+      return tx.payment.update({
+        where: { id: paymentId },
+        data: {
+          status: received ? PaymentStatus.RECEIVED : PaymentStatus.CANCELLED,
+          receivedAt: received ? new Date() : null,
+        },
+        include: {
+          notifications: { orderBy: { createdAt: 'desc' } },
+        },
+      });
+    });
+  }
+
   async getProjectFinancialSummary(projectId: string) {
     const payments = await this.prisma.payment.findMany({ where: { projectId } });
 
@@ -159,6 +202,13 @@ export class PaymentsService {
     const budgetTotal = Number(project?.budgetTotal ?? 0);
     const remaining = budgetTotal - totalPaid;
 
-    return { budgetTotal, totalPaid, totalPending, totalOverdue, remaining };
+    return {
+      budgetTotal,
+      totalPaid,
+      totalPending,
+      totalOverdue,
+      remaining,
+      currency: project?.currency ?? 'USD',
+    };
   }
 }

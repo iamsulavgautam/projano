@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { ClientPortalShare } from '@/components/admin/client-portal-share';
 import type { Client } from '@/types/api';
 
 const schema = z.object({
@@ -25,7 +26,6 @@ type FormData = z.infer<typeof schema>;
 export default function NewClientPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [token, setToken] = useState<string | null>(null);
   const [createdClient, setCreatedClient] = useState<Client | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
@@ -34,37 +34,23 @@ export default function NewClientPage() {
 
   const mutation = useMutation({
     mutationFn: (data: FormData) =>
-      api.post<{ client: Client; accessToken: string }>('/admin/clients', data).then((r) => r.data),
+      api.post<{ client: Client }>('/admin/clients', data).then((r) => r.data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'clients'] });
-      setToken(data.accessToken);
       setCreatedClient(data.client);
     },
   });
 
-  if (token && createdClient) {
+  if (createdClient) {
     return (
       <div className="max-w-lg space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Client Created</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Copy the access token below — it will never be shown again.
+          <h1 className="text-2xl font-bold text-foreground">Client Created</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Share the login link and name below with {createdClient.name}.
           </p>
         </div>
-        <Card className="border-yellow-800 bg-yellow-950/20">
-          <CardHeader>
-            <CardTitle className="text-yellow-400">⚠ Save this access token</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-zinc-400 mb-3">
-              Share this token with <strong className="text-zinc-200">{createdClient.name}</strong> so
-              they can log in. It cannot be retrieved after this page.
-            </p>
-            <div className="rounded-md bg-zinc-900 border border-zinc-700 px-4 py-3 font-mono text-sm text-emerald-400 break-all select-all">
-              {token}
-            </div>
-          </CardContent>
-        </Card>
+        <ClientPortalShare clientName={createdClient.name} variant="success" />
         <div className="flex gap-3">
           <Button variant="primary" onClick={() => router.push(`/admin/clients/${createdClient.id}`)}>
             View Client
@@ -80,9 +66,9 @@ export default function NewClientPage() {
   return (
     <div className="max-w-lg space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-100">New Client</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Create a client account. An access token will be generated automatically.
+        <h1 className="text-2xl font-bold text-foreground">New Client</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Clients sign in at the portal using their name — no access token needed.
         </p>
       </div>
 
@@ -92,12 +78,12 @@ export default function NewClientPage() {
             <div className="space-y-1.5">
               <Label>Full Name *</Label>
               <Input placeholder="Jane Smith" {...register('name')} />
-              {errors.name && <p className="text-[11px] text-red-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-[11px] text-danger">{errors.name.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label>Email *</Label>
               <Input type="email" placeholder="jane@acmecorp.com" {...register('email')} />
-              {errors.email && <p className="text-[11px] text-red-400">{errors.email.message}</p>}
+              {errors.email && <p className="text-[11px] text-danger">{errors.email.message}</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -115,7 +101,7 @@ export default function NewClientPage() {
             </div>
 
             {mutation.error && (
-              <p className="text-xs text-red-400">
+              <p className="text-xs text-danger">
                 {(mutation.error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Something went wrong'}
               </p>
             )}

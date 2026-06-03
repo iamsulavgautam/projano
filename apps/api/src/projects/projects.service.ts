@@ -192,6 +192,58 @@ export class ProjectsService {
     };
   }
 
+  async getClientOverview(clientId: string) {
+    const projectsWithBudget = await this.prisma.project.findMany({
+      where: { clientId },
+      select: { id: true, status: true, currency: true, budgetTotal: true },
+    });
+
+    const projectIds = projectsWithBudget.map((p) => p.id);
+
+    const pendingStatuses: ProjectStatus[] = ['ACTIVE', 'ON_HOLD'];
+    const pendingProjects = projectsWithBudget.filter((p) =>
+      pendingStatuses.includes(p.status),
+    ).length;
+    const completedProjects = projectsWithBudget.filter(
+      (p) => p.status === 'COMPLETED',
+    ).length;
+
+    const paidByProject = new Map<string, number>();
+    if (projectIds.length > 0) {
+      const received = await this.prisma.payment.findMany({
+        where: { projectId: { in: projectIds }, status: 'RECEIVED' },
+        select: { projectId: true, amount: true },
+      });
+      for (const p of received) {
+        paidByProject.set(
+          p.projectId,
+          (paidByProject.get(p.projectId) ?? 0) + Number(p.amount),
+        );
+      }
+    }
+
+    const amountByCurrency = new Map<string, number>();
+    for (const project of projectsWithBudget) {
+      const paid = paidByProject.get(project.id) ?? 0;
+      const remaining = Math.max(0, Number(project.budgetTotal) - paid);
+      if (remaining < 0.005) continue;
+      const cur = project.currency;
+      amountByCurrency.set(cur, (amountByCurrency.get(cur) ?? 0) + remaining);
+    }
+
+    const amountToPay = [...amountByCurrency.entries()].map(([currency, amount]) => ({
+      currency,
+      amount: Math.round(amount * 100) / 100,
+    }));
+
+    return {
+      totalProjects: projectsWithBudget.length,
+      pendingProjects,
+      completedProjects,
+      amountToPay,
+    };
+  }
+
   async getDashboardStats() {
     const [totalProjects, byStatus, recentProjects] = await Promise.all([
       this.prisma.project.count(),

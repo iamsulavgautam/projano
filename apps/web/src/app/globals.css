@@ -1,3 +1,114 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    /* Page: lighter grey */
+    --background: #f1f2f6;
+    --foreground: #18191c;
+    /* Cards: slightly darker grey */
+    --card: #e4e7ec;
+    --surface: #fafbfc;
+    --inset: #f6f7f9;
+    --muted: #d8dce4;
+    --divider: #c8cdd6;
+    --muted-foreground: #5c6370;
+    --primary: #14a800;
+  }
+
+  * {
+    border-color: var(--divider);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--foreground);
+  }
+
+  @media (min-width: 640px) {
+    .page-title {
+      font-size: 1.65rem;
+    }
+  }
+
+  .page-subtitle {
+    margin-top: 0.375rem;
+    max-width: 42rem;
+    font-size: 0.875rem;
+    line-height: 1.625;
+    color: var(--muted-foreground);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted-foreground);
+  }
+
+  /* Lighter tile inside darker card */
+  .stat-tile {
+    border-radius: 0.75rem;
+    border: 1px solid var(--divider);
+    background-color: var(--inset);
+    padding: 0.75rem 1rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+
+  .premium-card {
+    border-radius: 1rem;
+    border: 1px solid var(--divider);
+    background-color: var(--card);
+    box-shadow:
+      0 1px 3px rgba(16, 24, 40, 0.07),
+      0 0 0 1px rgba(16, 24, 40, 0.04);
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .premium-card-hover {
+    border-radius: 1rem;
+    border: 1px solid var(--divider);
+    background-color: var(--card);
+    box-shadow:
+      0 1px 3px rgba(16, 24, 40, 0.07),
+      0 0 0 1px rgba(16, 24, 40, 0.04);
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .premium-card-hover:hover {
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--divider));
+    background-color: color-mix(in srgb, var(--card) 92%, var(--foreground) 8%);
+    box-shadow:
+      0 8px 22px rgba(16, 24, 40, 0.1),
+      0 0 0 1px rgba(16, 24, 40, 0.06);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

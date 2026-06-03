@@ -39,14 +39,14 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <div className="w-full max-w-sm space-y-6 rounded-xl border border-zinc-800 bg-zinc-900 p-8">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+      <div className="premium-card w-full max-w-sm space-y-6 p-6 sm:p-8">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-600">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">
             Projano
           </div>
-          <h1 className="mt-1 text-xl font-bold text-zinc-100">Admin Sign In</h1>
-          <p className="mt-1 text-xs text-zinc-500">
+          <h1 className="mt-1 text-xl font-bold text-foreground">Admin Sign In</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
             Enter your credentials to access the admin console.
           </p>
         </div>
@@ -62,7 +62,7 @@ export default function AdminLoginPage() {
               {...register('email')}
             />
             {errors.email && (
-              <p className="text-[11px] text-red-400">{errors.email.message}</p>
+              <p className="text-[11px] text-danger">{errors.email.message}</p>
             )}
           </div>
 
@@ -76,12 +76,12 @@ export default function AdminLoginPage() {
               {...register('password')}
             />
             {errors.password && (
-              <p className="text-[11px] text-red-400">{errors.password.message}</p>
+              <p className="text-[11px] text-danger">{errors.password.message}</p>
             )}
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-950/50 border border-red-900/50 px-3 py-2 text-xs text-red-400">
+            <div className="rounded-md bg-danger-muted border border-danger/20 px-3 py-2 text-xs text-danger">
               {error}
             </div>
           )}

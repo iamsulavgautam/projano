@@ -1,6 +1,6 @@
 # Projano
 
-A self-hosted **Project Management & Financial Transparency Dashboard** for freelancers and small agencies. Admins manage projects, milestones, tasks, payments, and documents. Clients get a read-only portal to track their project progress, financial history, and receive notifications — all without any payment processing.
+A self-hosted **Project Management & Financial Transparency Dashboard** for freelancers and small agencies. Admins manage projects, milestones, payments, and documents. Clients get a read-only portal to track their project progress, financial history, and receive notifications — all without any payment processing.
 
 > Payments are tracked manually. Clients can submit a "I have sent payment" notification with an optional transaction reference. The admin verifies externally and records it. Projano is a transparency and record-keeping tool, not a payment gateway.
 
@@ -34,7 +34,6 @@ projano/
 │   │       ├── clients/      # Client CRUD + token generation
 │   │       ├── projects/     # Project CRUD + summary stats
 │   │       ├── milestones/   # Milestone management
-│   │       ├── tasks/        # Task Kanban
 │   │       ├── payments/     # Manual payment tracking + notifications
 │   │       ├── time-entries/ # Time logging per milestone
 │   │       ├── documents/    # File upload (local disk, S3-ready)
@@ -162,7 +161,7 @@ After this succeeds, remove `ADMIN_BOOTSTRAP_SECRET` from your `.env` (or set it
 | URL | Description |
 |---|---|
 | `http://localhost` | Admin login → `http://localhost/admin/login` |
-| `http://localhost/login` | Client login (UUID token) |
+| `http://localhost/login` | Client login (enter registered name) |
 | `http://localhost/api/health` | Health check |
 
 ---
@@ -172,17 +171,26 @@ After this succeeds, remove `ADMIN_BOOTSTRAP_SECRET` from your `.env` (or set it
 ### Admin workflow
 
 1. **Log in** at `/admin/login` with the email and password you bootstrapped
-2. **Create a client** at `/admin/clients/new` — the system generates a UUID access token shown once. Copy it and share with your client.
-3. **Create a project** and assign it to a client
-4. **Add milestones, tasks, and time entries** to the project
+2. **Create a client** at `/admin/clients/new` — share the client portal URL and their **exact name** (they sign in with name only).
+3. **Create a project** and assign it to a client (client only sees projects linked to their account)
+4. **Add milestones and time entries** to the project
 5. **Add payment records** (manually, with amount, due date, and status)
 6. **Upload documents** (contracts, invoices, design assets, etc.)
 7. **Generate a PDF report** from the project detail page
 
+### Sharing the client portal
+
+After creating a client, share:
+
+1. **Login URL** — `http://localhost/login` locally, or `https://yourdomain.com/login` in production
+2. **Their name** — exactly as entered in **Full Name** (case-insensitive match)
+
+The client types their name on the login page and lands on `/dashboard`.
+
 ### Client workflow
 
-1. **Log in** at `/login` using the UUID token you received from the admin
-2. **View projects** — see budget, progress, milestones, and tasks (read-only)
+1. **Log in** at `/login` by entering your name as registered by the admin
+2. **View projects** — see budget, progress, and milestones (read-only)
 3. **View payments** — full financial history with statuses
 4. **Submit payment notification** — click "I've Paid" on a pending payment with an optional message and transaction reference. The admin gets notified.
 5. **View notifications** — stay informed about project updates
@@ -199,7 +207,7 @@ All endpoints are prefixed with `/api`.
 |---|---|---|
 | GET | `/api/health` | Health + DB check |
 | POST | `/api/auth/admin/login` | Admin login → JWT |
-| POST | `/api/auth/client/login` | Client login with UUID token → JWT |
+| POST | `/api/auth/client/login` | Client login with name → JWT |
 | POST | `/api/auth/admin/bootstrap` | Create first admin (one-time) |
 
 ### Admin endpoints (`Authorization: Bearer <admin-jwt>`)
@@ -209,7 +217,6 @@ All endpoints are prefixed with `/api`.
 | Clients | `/api/admin/clients` |
 | Projects | `/api/admin/projects` |
 | Milestones | `/api/admin/projects/:id/milestones` |
-| Tasks | `/api/admin/projects/:id/tasks` |
 | Payments | `/api/admin/projects/:id/payments` |
 | Time entries | `/api/admin/projects/:id/time-entries` |
 | Documents | `/api/admin/projects/:id/documents` |
@@ -222,7 +229,6 @@ All endpoints are prefixed with `/api`.
 |---|---|
 | Projects | `/api/client/projects` |
 | Milestones | `/api/client/projects/:id/milestones` |
-| Tasks | `/api/client/projects/:id/tasks` |
 | Payments | `/api/client/projects/:id/payments` |
 | Payment notification | `POST /api/client/projects/:pid/payments/:id/notify` |
 | Documents | `/api/client/projects/:id/documents` |

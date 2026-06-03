@@ -1,7 +1,7 @@
-import { IsString, IsUUID } from 'class-validator';
+import { IsString, MinLength } from 'class-validator';
 
 export class ClientLoginDto {
   @IsString()
-  @IsUUID('4', { message: 'token must be a valid UUID v4' })
-  token!: string;
+  @MinLength(2, { message: 'name must be at least 2 characters' })
+  name!: string;
 }

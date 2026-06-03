@@ -1,140 +1,123 @@
 'use client';
 import { use, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { ChevronRight, SendHorizontal } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { SendHorizontal, ChevronLeft } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FinancialOverview } from '@/components/client/financial-overview';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge, statusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { formatDate, formatCurrency } from '@/lib/utils';
-import type { Payment } from '@/types/api';
+import { formatCurrency } from '@/lib/utils';
+import type { Payment, ProjectSummary } from '@/types/api';
 
-const schema = z.object({
-  message: z.string().optional(),
-  transactionReference: z.string().optional(),
-});
-type NotifyFormData = z.infer<typeof schema>;
+function paymentStatusLabel(status: string): string {
+  const map: Record<string, string> = {
+    PENDING: 'Awaiting payment',
+    RECEIVED: 'Paid',
+    OVERDUE: 'Overdue',
+    CANCELLED: 'Cancelled',
+  };
+  return map[status] ?? status;
+}
 
 export default function ClientPaymentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = use(params);
-  const queryClient = useQueryClient();
-  const [notifyingId, setNotifyingId] = useState<string | null>(null);
   const [notifiedIds, setNotifiedIds] = useState<Set<string>>(new Set());
 
-  const { data: payments = [] } = useQuery({
+  const { data: summary } = useQuery({
+    queryKey: ['client', 'projects', projectId, 'summary'],
+    queryFn: () =>
+      api.get<ProjectSummary>(`/client/projects/${projectId}/summary`).then((r) => r.data),
+  });
+
+  const { data: payments = [], isLoading } = useQuery({
     queryKey: ['client', 'projects', projectId, 'payments'],
     queryFn: () =>
       api.get<Payment[]>(`/client/projects/${projectId}/payments`).then((r) => r.data),
   });
 
-  const { register, handleSubmit, reset } = useForm<NotifyFormData>({
-    resolver: zodResolver(schema),
-  });
-
   const notifyMutation = useMutation({
-    mutationFn: ({ paymentId, data }: { paymentId: string; data: NotifyFormData }) =>
-      api.post(`/client/projects/${projectId}/payments/${paymentId}/notify`, data),
-    onSuccess: (_, vars) => {
-      setNotifiedIds((prev) => new Set(prev).add(vars.paymentId));
-      setNotifyingId(null);
-      reset();
+    mutationFn: (paymentId: string) =>
+      api.post(`/client/projects/${projectId}/payments/${paymentId}/notify`, {}),
+    onSuccess: (_, paymentId) => {
+      setNotifiedIds((prev) => new Set(prev).add(paymentId));
     },
   });
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center gap-2 text-sm">
-        <Link href={`/projects/${projectId}`} className="text-zinc-500 hover:text-zinc-300">Project</Link>
-        <ChevronRight className="h-4 w-4 text-zinc-600" />
-        <span className="text-zinc-200">Payments</span>
+    <div className="w-full min-w-0 max-w-4xl space-y-8">
+      <Link
+        href={`/projects/${projectId}`}
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        Back to project
+      </Link>
+
+      <div>
+        <h1 className="text-lg font-bold text-foreground">Payment history</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Track invoices and payment status.</p>
       </div>
 
-      <h1 className="text-xl font-bold text-zinc-100">Payment History</h1>
+      {summary && (
+        <FinancialOverview
+          currency={summary.currency}
+          budgetTotal={summary.budgetTotal}
+          totalPaid={summary.financials.totalPaid}
+          totalPending={summary.financials.totalPending}
+          remaining={summary.financials.remaining}
+          percentPaid={summary.financials.percentPaid}
+        />
+      )}
 
-      <div className="space-y-3">
-        {payments.map((p) => (
-          <Card key={p.id}>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold tabular-nums text-zinc-100">
-                      {formatCurrency(Number(p.amount), p.currency)}
-                    </span>
-                    <Badge variant={statusBadge(p.status)}>{p.status}</Badge>
+      {isLoading ? (
+        <div className="text-sm text-muted-foreground">Loading payments…</div>
+      ) : payments.length === 0 ? (
+        <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-divider px-6 py-10 text-center">
+          No payment records yet.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {payments.map((p) => (
+            <Card key={p.id} className="border-divider bg-card">
+              <CardContent className="p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xl font-bold tabular-nums text-foreground">
+                        {formatCurrency(Number(p.amount), p.currency)}
+                      </span>
+                      <Badge variant={statusBadge(p.status)}>
+                        {paymentStatusLabel(p.status)}
+                      </Badge>
+                    </div>
+                    {p.description && (
+                      <p className="text-sm text-muted-foreground mt-1">{p.description}</p>
+                    )}
                   </div>
-                  {p.description && (
-                    <p className="text-xs text-zinc-500 mt-0.5">{p.description}</p>
+
+                  {p.status === 'PENDING' && !notifiedIds.has(p.id) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full shrink-0 sm:w-auto"
+                      disabled={notifyMutation.isPending}
+                      onClick={() => notifyMutation.mutate(p.id)}
+                    >
+                      <SendHorizontal className="h-3.5 w-3.5" />
+                      I&apos;ve paid
+                    </Button>
                   )}
-                  <div className="mt-1 flex gap-3 text-xs text-zinc-600">
-                    {p.dueDate && <span>Due {formatDate(p.dueDate)}</span>}
-                    {p.receivedAt && <span>Received {formatDate(p.receivedAt)}</span>}
-                  </div>
+                  {notifiedIds.has(p.id) && (
+                    <span className="text-xs text-success shrink-0">Notified ✓</span>
+                  )}
                 </div>
-
-                {/* Client can notify for PENDING payments they haven't already notified */}
-                {p.status === 'PENDING' && !notifiedIds.has(p.id) && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 text-xs"
-                    onClick={() => setNotifyingId(notifyingId === p.id ? null : p.id)}
-                  >
-                    <SendHorizontal className="h-3.5 w-3.5" />
-                    I&apos;ve Paid
-                  </Button>
-                )}
-                {notifiedIds.has(p.id) && (
-                  <span className="text-xs text-emerald-400 shrink-0">Notification sent ✓</span>
-                )}
-              </div>
-
-              {notifyingId === p.id && (
-                <form
-                  onSubmit={handleSubmit((data) => notifyMutation.mutate({ paymentId: p.id, data }))}
-                  className="mt-4 space-y-3 border-t border-zinc-800 pt-4"
-                >
-                  <p className="text-xs text-zinc-400">
-                    Let your project manager know you've sent this payment. They'll verify and update the status.
-                  </p>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Transaction Reference (optional)</Label>
-                    <Input
-                      placeholder="Bank ref, txn ID…"
-                      className="h-8 text-xs"
-                      {...register('transactionReference')}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Message (optional)</Label>
-                    <Textarea
-                      rows={2}
-                      placeholder="Any additional details…"
-                      className="text-xs"
-                      {...register('message')}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="submit" variant="primary" size="sm" disabled={notifyMutation.isPending}>
-                      {notifyMutation.isPending ? 'Sending…' : 'Send Notification'}
-                    </Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setNotifyingId(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -34,8 +34,8 @@ export default function AdminNotificationsPage() {
     <div className="space-y-6 max-w-2xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Notifications</h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {unread > 0 ? `${unread} unread` : 'All caught up'}
           </p>
         </div>
@@ -48,7 +48,7 @@ export default function AdminNotificationsPage() {
 
       <div className="space-y-2">
         {notifications.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-lg border border-zinc-800 px-4 py-6 text-zinc-500 text-sm">
+          <div className="flex items-center gap-3 rounded-lg border border-divider px-4 py-6 text-muted-foreground text-sm">
             <Bell className="h-5 w-5" />
             No notifications yet.
           </div>
@@ -58,22 +58,22 @@ export default function AdminNotificationsPage() {
               key={n.id}
               className={`flex items-start gap-4 rounded-lg border px-4 py-3 transition-colors cursor-pointer ${
                 n.isRead
-                  ? 'border-zinc-800 bg-zinc-900/30'
-                  : 'border-indigo-900/50 bg-indigo-950/20'
+                  ? 'border-divider bg-card'
+                  : 'border-primary/20 bg-primary-muted'
               }`}
               onClick={() => !n.isRead && markRead.mutate(n.id)}
             >
-              <div className={`mt-1 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-zinc-700' : 'bg-indigo-400'}`} />
+              <div className={`mt-1 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-divider' : 'bg-primary'}`} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-zinc-200">{n.title}</p>
+                  <p className="text-sm font-medium text-foreground">{n.title}</p>
                   <Badge variant={statusBadge(n.type.toLowerCase())} className="text-[9px]">
                     {n.type.replace(/_/g, ' ')}
                   </Badge>
                 </div>
-                <p className="text-xs text-zinc-500 mt-0.5">{n.message}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
               </div>
-              <span className="text-[10px] text-zinc-600 tabular-nums shrink-0">
+              <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
                 {formatDate(n.createdAt)}
               </span>
             </div>

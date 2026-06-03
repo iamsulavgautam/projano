@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { readFile } from 'fs/promises';
+import { access, readFile } from 'fs/promises';
 import { join } from 'path';
 import { format } from 'util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -47,8 +47,25 @@ export class ReportsService {
     return this.renderPdf(html);
   }
 
+  private async resolveTemplatePath(): Promise<string> {
+    const candidates = [
+      join(__dirname, 'templates', 'project-report.html'),
+      join(process.cwd(), 'dist', 'reports', 'templates', 'project-report.html'),
+      join(process.cwd(), 'src', 'reports', 'templates', 'project-report.html'),
+    ];
+    for (const path of candidates) {
+      try {
+        await access(path);
+        return path;
+      } catch {
+        // try next
+      }
+    }
+    throw new NotFoundException('Report template not found');
+  }
+
   private async renderTemplate(data: Record<string, unknown>): Promise<string> {
-    const templatePath = join(__dirname, 'templates', 'project-report.html');
+    const templatePath = await this.resolveTemplatePath();
     let html = await readFile(templatePath, 'utf-8');
 
     // Simple token replacement — no heavy templating dependency.
@@ -61,6 +78,9 @@ export class ReportsService {
     const lower = (s: string) => (s ?? '').toLowerCase().replace(/_/g, '-');
 
     const f = data.financials as Record<string, number>;
+    const budgetTotal = Number(
+      (data.project as Record<string, unknown>).budgetTotal ?? f.budgetTotal ?? 0,
+    );
     const t = data.timeTracking as Record<string, number>;
     const p = data.project as Record<string, unknown>;
     const c = data.client as Record<string, string | null>;
@@ -73,7 +93,7 @@ export class ReportsService {
       .replace(/{{client\.company}}/g, String(c.company ?? ''))
       .replace(/{{currency}}/g, String(data.currency))
       .replace(/{{generatedAt}}/g, String(data.generatedAt))
-      .replace(/{{formatCurrency financials\.budgetTotal}}/g, fmt(f.budgetTotal))
+      .replace(/{{formatCurrency financials\.budgetTotal}}/g, fmt(budgetTotal))
       .replace(/{{formatCurrency financials\.totalPaid}}/g, fmt(f.totalPaid))
       .replace(/{{financials\.percentPaid}}/g, String(f.percentPaid))
       .replace(/{{formatCurrency financials\.totalPending}}/g, fmt(f.totalPending))

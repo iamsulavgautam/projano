@@ -19,6 +19,7 @@ import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { SubmitPaymentNotificationDto } from './dto/payment-notification.dto';
+import { ReviewPaymentDto } from './dto/review-payment.dto';
 
 @Controller('admin/projects/:projectId/payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -44,6 +45,11 @@ export class AdminPaymentsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.paymentsService.findOne(id);
+  }
+
+  @Patch(':id/review')
+  reviewClientPayment(@Param('id') id: string, @Body() dto: ReviewPaymentDto) {
+    return this.paymentsService.reviewClientPayment(id, dto.received);
   }
 
   @Patch(':id')

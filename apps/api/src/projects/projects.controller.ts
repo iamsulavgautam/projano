@@ -78,13 +78,18 @@ export class ClientProjectsController {
     return this.projectsService.findAll(client.id);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string, @CurrentUser() client: Client) {
-    return this.projectsService.findForClient(id, client.id);
+  @Get('dashboard/overview')
+  getOverview(@CurrentUser() client: Client) {
+    return this.projectsService.getClientOverview(client.id);
   }
 
   @Get(':id/summary')
   getSummary(@Param('id') id: string, @CurrentUser() client: Client) {
     return this.projectsService.getSummary(id, client.id);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string, @CurrentUser() client: Client) {
+    return this.projectsService.findForClient(id, client.id);
   }
 }

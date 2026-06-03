@@ -38,6 +38,16 @@ export class CreateMilestoneDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(1)
+  estimatedDays?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  actualDays?: number;
+
+  @IsOptional()
+  @IsNumber()
   @Min(0)
   sortOrder?: number;
 }

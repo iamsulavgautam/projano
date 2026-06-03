@@ -92,11 +92,15 @@ export class ClientsService {
     return { client, accessToken: rawToken };
   }
 
+  /** Permanently deletes the client and all related projects (cascading milestones, payments, etc.). */
   async remove(id: string): Promise<void> {
     await this.findOne(id);
-    await this.prisma.client.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    await this.prisma.$transaction([
+      this.prisma.project.deleteMany({ where: { clientId: id } }),
+      this.prisma.paymentNotification.deleteMany({ where: { clientId: id } }),
+      this.prisma.activityLog.deleteMany({ where: { clientId: id } }),
+      this.prisma.notification.deleteMany({ where: { clientId: id } }),
+      this.prisma.client.delete({ where: { id } }),
+    ]);
   }
 }

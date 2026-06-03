@@ -20,6 +20,11 @@ export const configuration = () => ({
   client: {
     tokenSalt: process.env.CLIENT_TOKEN_SALT,
   },
+  bank: {
+    qrImageUrl: process.env.BANK_QR_URL ?? '/bank-qr.svg',
+    accountName: process.env.BANK_ACCOUNT_NAME ?? 'Projano',
+    accountDetails: process.env.BANK_ACCOUNT_DETAILS ?? '',
+  },
 });
 
 /**
@@ -40,6 +45,9 @@ export const validationSchema = Joi.object({
 
   ADMIN_BOOTSTRAP_SECRET: Joi.string().optional().allow(''),
   CLIENT_TOKEN_SALT: Joi.string().optional().allow(''),
+  BANK_QR_URL: Joi.string().optional().allow(''),
+  BANK_ACCOUNT_NAME: Joi.string().optional().allow(''),
+  BANK_ACCOUNT_DETAILS: Joi.string().optional().allow(''),
 });
 
 export type AppConfig = ReturnType<typeof configuration>;

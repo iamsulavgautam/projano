@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdminLoginDto } from './dto/admin-login.dto';
@@ -43,17 +42,24 @@ export class AuthService {
   }
 
   // ── Client login ─────────────────────────────────────────────────────────
-  // Token is SHA-256 hashed for storage — O(1) DB lookup.
-  // UUID v4 raw token has 122 bits of entropy; SHA-256 is sufficient.
+  // Clients sign in with their display name (case-insensitive match).
 
   async clientLogin(dto: ClientLoginDto): Promise<{ access_token: string }> {
-    const tokenHash = createHash('sha256').update(dto.token).digest('hex');
-
-    const client = await this.prisma.client.findUnique({
-      where: { accessToken: tokenHash, isActive: true },
+    const name = dto.name.trim();
+    const matches = await this.prisma.client.findMany({
+      where: { isActive: true, name: { equals: name, mode: 'insensitive' } },
     });
 
-    if (!client) throw new UnauthorizedException('Invalid access token');
+    if (matches.length === 0) {
+      throw new UnauthorizedException('No client found with that name');
+    }
+    if (matches.length > 1) {
+      throw new UnauthorizedException(
+        'Multiple clients share this name — contact your project manager',
+      );
+    }
+
+    const client = matches[0];
 
     const payload: JwtPayload & { role: 'client' } = {
       sub: client.id,

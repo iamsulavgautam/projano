@@ -12,15 +12,17 @@ interface StatCardProps {
 
 export function StatCard({ label, value, sub, progress, className }: StatCardProps) {
   return (
-    <Card className={cn('', className)}>
-      <CardContent className="p-4">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+    <Card className={cn('transition-shadow hover:shadow-card-hover', className)}>
+      <CardContent className="p-5">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </div>
-        <div className="mt-1 text-2xl font-bold tabular-nums text-zinc-100">{value}</div>
-        {sub && <div className="mt-0.5 text-xs text-zinc-500">{sub}</div>}
+        <div className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-foreground">
+          {value}
+        </div>
+        {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
         {progress !== undefined && (
-          <Progress value={Math.min(progress, 100)} className="mt-2 h-1" />
+          <Progress value={Math.min(progress, 100)} className="mt-3 h-2" />
         )}
       </CardContent>
     </Card>

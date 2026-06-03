@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const schema = z.object({
-  token: z.string().uuid({ message: 'Enter your access token (UUID format)' }),
+  name: z.string().min(2, { message: 'Enter your full name (at least 2 characters)' }),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -27,54 +27,60 @@ export default function ClientLoginPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await api.post<{ access_token: string }>('/auth/client/login', data);
+      const res = await api.post<{ access_token: string }>('/auth/client/login', {
+        name: data.name.trim(),
+      });
       setToken(res.data.access_token);
       router.push('/dashboard');
-    } catch {
-      setError('Invalid access token. Please contact your project manager.');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(
+        typeof msg === 'string'
+          ? msg
+          : 'We could not find your account. Check your name or contact your project manager.',
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <div className="w-full max-w-sm space-y-6 rounded-xl border border-zinc-800 bg-zinc-900 p-8">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+      <div className="premium-card w-full max-w-sm space-y-6 p-6 sm:p-8">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-600">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground">
             Projano
           </div>
-          <h1 className="mt-1 text-xl font-bold text-zinc-100">Client Portal</h1>
-          <p className="mt-1 text-xs text-zinc-500">
-            Paste the access token provided by your project manager.
+          <h1 className="mt-1 text-xl font-bold text-foreground">Client Portal</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Enter your name exactly as your project manager registered it.
           </p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="token">Access Token</Label>
+            <Label htmlFor="name">Your name</Label>
             <Input
-              id="token"
+              id="name"
               type="text"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="font-mono text-xs"
-              autoComplete="off"
-              spellCheck={false}
-              {...register('token')}
+              placeholder="Jane Smith"
+              autoComplete="name"
+              {...register('name')}
             />
-            {errors.token && (
-              <p className="text-[11px] text-red-400">{errors.token.message}</p>
+            {errors.name && (
+              <p className="text-[11px] text-danger">{errors.name.message}</p>
             )}
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-950/50 border border-red-900/50 px-3 py-2 text-xs text-red-400">
+            <div className="rounded-md bg-danger-muted border border-danger/20 px-3 py-2 text-xs text-danger">
               {error}
             </div>
           )}
 
           <Button type="submit" variant="primary" className="w-full" disabled={loading}>
-            {loading ? 'Signing in…' : 'Access Dashboard'}
+            {loading ? 'Signing in…' : 'Enter dashboard'}
           </Button>
         </form>
       </div>

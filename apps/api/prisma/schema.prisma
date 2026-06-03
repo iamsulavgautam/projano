@@ -184,8 +184,10 @@ model Milestone {
   allocatedAmount Decimal? @map("allocated_amount") @db.Decimal(12, 2)
   allocatedHours  Decimal? @map("allocated_hours") @db.Decimal(10, 2)
 
-  dueDate     DateTime? @map("due_date") @db.Date
-  completedAt DateTime? @map("completed_at")
+  dueDate       DateTime? @map("due_date") @db.Date
+  estimatedDays Int?      @map("estimated_days")
+  actualDays    Int?      @map("actual_days")
+  completedAt   DateTime? @map("completed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 

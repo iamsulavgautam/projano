@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { formatDate, formatCurrency } from '@/lib/utils';
 import type { Project } from '@/types/api';
 
 export default function ProjectsPage() {
+  const router = useRouter();
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['admin', 'projects'],
     queryFn: () => api.get<Project[]>('/admin/projects').then((r) => r.data),
@@ -19,8 +21,8 @@ export default function ProjectsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Projects</h1>
-          <p className="mt-1 text-sm text-zinc-500">{projects.length} total</p>
+          <h1 className="text-2xl font-bold text-foreground">Projects</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{projects.length} total</p>
         </div>
         <Button variant="primary" asChild>
           <Link href="/admin/projects/new"><Plus className="h-4 w-4" /> New Project</Link>
@@ -28,31 +30,39 @@ export default function ProjectsPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-zinc-500">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <Card>
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800">
+                <tr className="border-b border-divider">
                   {['Project', 'Client', 'Status', 'Budget', 'Target', 'Updated'].map((h) => (
-                    <th key={h} className="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-zinc-600">{h}</th>
+                    <th key={h} className="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {projects.map((p) => (
-                  <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors">
-                    <td className="px-5 py-3">
-                      <Link href={`/admin/projects/${p.id}`} className="font-medium text-zinc-100 hover:text-indigo-400">
-                        {p.name}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3 text-zinc-400">{p.client?.name}</td>
+                  <tr
+                    key={p.id}
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => router.push(`/admin/projects/${p.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        router.push(`/admin/projects/${p.id}`);
+                      }
+                    }}
+                    className="border-b border-divider/50 hover:bg-muted/30 transition-colors cursor-pointer"
+                  >
+                    <td className="px-5 py-3 font-medium text-foreground">{p.name}</td>
+                    <td className="px-5 py-3 text-muted-foreground">{p.client?.name}</td>
                     <td className="px-5 py-3"><Badge variant={statusBadge(p.status)}>{p.status}</Badge></td>
-                    <td className="px-5 py-3 text-zinc-400 tabular-nums">{formatCurrency(Number(p.budgetTotal), p.currency)}</td>
-                    <td className="px-5 py-3 text-zinc-500 text-xs">{formatDate(p.targetEndDate)}</td>
-                    <td className="px-5 py-3 text-zinc-500 text-xs tabular-nums">{formatDate(p.updatedAt)}</td>
+                    <td className="px-5 py-3 text-muted-foreground tabular-nums">{formatCurrency(Number(p.budgetTotal), p.currency)}</td>
+                    <td className="px-5 py-3 text-muted-foreground text-xs">{formatDate(p.targetEndDate)}</td>
+                    <td className="px-5 py-3 text-muted-foreground text-xs tabular-nums">{formatDate(p.updatedAt)}</td>
                   </tr>
                 ))}
               </tbody>

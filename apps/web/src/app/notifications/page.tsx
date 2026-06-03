@@ -27,14 +27,14 @@ export default function ClientNotificationsPage() {
   const unread = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-3xl space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Notifications</h1>
-          <p className="mt-1 text-sm text-zinc-500">{unread > 0 ? `${unread} unread` : 'All caught up'}</p>
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">Notifications</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{unread > 0 ? `${unread} unread` : 'All caught up'}</p>
         </div>
         {unread > 0 && (
-          <Button variant="outline" size="sm" onClick={() => markAll.mutate()}>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => markAll.mutate()}>
             <CheckCheck className="h-4 w-4" /> Mark all read
           </Button>
         )}
@@ -42,24 +42,26 @@ export default function ClientNotificationsPage() {
 
       <div className="space-y-2">
         {notifications.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-lg border border-zinc-800 px-4 py-6 text-zinc-500 text-sm">
+          <div className="flex items-center gap-3 rounded-lg border border-divider px-4 py-6 text-muted-foreground text-sm">
             <Bell className="h-5 w-5" /> No notifications yet.
           </div>
         ) : (
           notifications.map((n) => (
             <div
               key={n.id}
-              className={`flex items-start gap-4 rounded-lg border px-4 py-3 cursor-pointer transition-colors ${
-                n.isRead ? 'border-zinc-800 bg-zinc-900/30' : 'border-indigo-900/50 bg-indigo-950/20'
+              className={`flex flex-col gap-2 rounded-lg border px-4 py-3 cursor-pointer transition-colors sm:flex-row sm:items-start sm:gap-4 ${
+                n.isRead ? 'border-divider bg-card' : 'border-primary/20 bg-primary-muted'
               }`}
               onClick={() => !n.isRead && markRead.mutate(n.id)}
             >
-              <div className={`mt-1 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-zinc-700' : 'bg-indigo-400'}`} />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-zinc-200">{n.title}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">{n.message}</p>
+              <div className="flex items-start gap-3 sm:gap-4 sm:flex-1">
+                <div className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-divider' : 'bg-primary'}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground break-words">{n.title}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground break-words">{n.message}</p>
+                </div>
               </div>
-              <span className="text-[10px] text-zinc-600 tabular-nums">{formatDate(n.createdAt)}</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums sm:shrink-0">{formatDate(n.createdAt)}</span>
             </div>
           ))
         )}

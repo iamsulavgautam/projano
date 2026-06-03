@@ -38,6 +38,13 @@ export interface Client {
   createdAt: string;
 }
 
+export interface ClientDashboardOverview {
+  totalProjects: number;
+  pendingProjects: number;
+  completedProjects: number;
+  amountToPay: { currency: string; amount: number }[];
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -101,6 +108,8 @@ export interface Milestone {
   allocatedAmount: string | null;
   allocatedHours: string | null;
   dueDate: string | null;
+  estimatedDays: number | null;
+  actualDays: number | null;
   completedAt: string | null;
   projectId: string;
   createdAt: string;
@@ -121,6 +130,14 @@ export interface Task {
   createdAt: string;
 }
 
+export interface PaymentNotification {
+  id: string;
+  message: string | null;
+  transactionReference: string | null;
+  isReviewed: boolean;
+  createdAt: string;
+}
+
 export interface Payment {
   id: string;
   amount: string;
@@ -132,6 +149,7 @@ export interface Payment {
   receivedAt: string | null;
   projectId: string;
   createdAt: string;
+  notifications?: PaymentNotification[];
 }
 
 export interface Document {

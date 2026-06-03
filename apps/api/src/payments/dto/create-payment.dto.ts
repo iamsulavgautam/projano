@@ -1,4 +1,5 @@
 import { PaymentStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -8,6 +9,11 @@ import {
   Length,
   Min,
 } from 'class-validator';
+
+function emptyToUndefined({ value }: { value: unknown }) {
+  if (value === '' || value === null) return undefined;
+  return value;
+}
 
 export class CreatePaymentDto {
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -23,18 +29,22 @@ export class CreatePaymentDto {
   @IsEnum(PaymentStatus)
   status?: PaymentStatus;
 
+  @Transform(emptyToUndefined)
   @IsOptional()
   @IsString()
   description?: string;
 
+  @Transform(emptyToUndefined)
   @IsOptional()
   @IsString()
   referenceNote?: string;
 
+  @Transform(emptyToUndefined)
   @IsOptional()
   @IsDateString()
   dueDate?: string;
 
+  @Transform(emptyToUndefined)
   @IsOptional()
   @IsDateString()
   receivedAt?: string;
